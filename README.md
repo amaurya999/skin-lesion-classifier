@@ -20,6 +20,21 @@ A PyTorch image classifier for seven types of pigmented skin lesions, served thr
 
 Melanoma recall is 0.68 and basal cell carcinoma recall is 0.56. The best epoch was chosen on this same validation set, so these numbers are slightly optimistic. A one-time test-set evaluation is planned.
 
+## Results (validation and test)
+
+ResNet18 fine-tuned on HAM10000 (7 classes), using lesion-level splits so images of the same lesion never appear in both training and evaluation.
+
+| Split | Images | Accuracy | Macro-F1 | Macro-recall |
+|---|---|---|---|---|
+| Validation | 1,532 | 0.680 | 0.496 | 0.588 |
+| Test (run once) | 1,502 | 0.692 | 0.541 | 0.642 |
+
+Macro-F1 is the primary metric. Accuracy is misleading here because nevus makes up about 67% of the data.
+
+Class-weighted training favors recall on rare classes (test: basal cell carcinoma 0.79, actinic keratosis 0.75, vascular lesions 0.81) at the cost of precision (0.38 to 0.53). Melanoma recall is 0.62, and about 13% of nevi are misclassified as melanoma. Dermatofibroma and vascular lesion results rest on only 20 and 21 test images, so they are noisy. Full per-class reports are in `outputs/`.
+
+**This is a research and educational demo, not a diagnostic tool.**
+
 ## Project structure
 
 - `src/config.py` - paths and settings
@@ -67,6 +82,15 @@ docker run --rm -p 8000:8000 skin-lesion-api
 
 Open http://127.0.0.1:8000/ in a browser.
 
+## Deployment (AWS)
+
+The Docker image was pushed to Amazon ECR and run on a single EC2 instance (t3.small), then terminated after testing.
+
+- **No stored credentials:** the instance pulled the image using an IAM role, not access keys or passwords.
+- **Restricted access:** web port 80 was open to a single IP address only, with no SSH access.
+- **HTTP only:** there was no encryption, so the demo should only receive public dataset images, never real patient photos.
+- **Cost controls:** an account spending limit was set, and the instance was shut down after verification.
+
 ## Limitations
 
 - Trained on dermatoscopic images; it performs poorly on ordinary phone photos.
@@ -76,4 +100,4 @@ Open http://127.0.0.1:8000/ in a browser.
 
 ## Status
 
-Docker works and AWS deployment is next
+Trained, evaluated, containerized with Docker, and deployed to AWS (ECR + EC2). The instance has since been terminated to avoid cost. Next: error analysis and improvements, then a vision-language extension.
